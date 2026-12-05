@@ -1,7 +1,7 @@
 {
   "name": "dompet.",
   "short_name": "dompet.",
-  "description": "Personal finance tracker",
+  "description": "Catatan keuangan pribadi dengan framework Y = C + I + S",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -25,6 +25,12 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }

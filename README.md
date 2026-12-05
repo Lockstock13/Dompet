@@ -3,20 +3,27 @@
 Personal finance tracker dengan framework **Y = C + I + S**
 
 ## Features
-- 💬 Chat input natural language (AI powered via Gemini)
-- 📊 Dashboard dengan health score & visualisasi
-- ✏️ Form input manual
-- 📋 Riwayat transaksi + search & filter
-- 📥 Export CSV (per bulan / semua)
+- 💬 Chat input natural language (AI powered via Gemini, plus fallback local parser & batch multi-transaksi)
+- 📊 Dashboard interaktif dengan health score, konsistensi 3 bulan, budget konsumsi (C) bulanan, dan SVG chart ringan
+- ✏️ Form input manual dengan pemisah ribuan, quick amount chips, & pemilihan kategori 1-tap
+- 📋 Riwayat transaksi dengan search, filter periode/tipe/kategori, serta Undo saat hapus
+- 📥 Export CSV (per bulan / semua) & Backup/Restore JSON (termasuk budget bulanan)
 - 🖨️ Laporan bulanan (Print / Save as PDF)
-- 📱 Installable PWA (Add to Home Screen)
-- ⚙️ Settings API key per user
+- 📱 Installable PWA dengan update prompt & offline support
+- ⚙️ Settings API key (tes koneksi) & target health score per user
 
 ## Setup
 
 ```bash
 npm install
 npm run dev
+```
+
+## Test & Build
+
+```bash
+npm test
+npm run build
 ```
 
 ## Deploy ke Vercel

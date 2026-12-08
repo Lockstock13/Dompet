@@ -43,6 +43,8 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 button,
@@ -150,6 +152,7 @@ select option {
   margin: 0 auto;
   background: var(--bg-app);
   color: var(--text-primary);
+  padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: calc(76px + env(safe-area-inset-bottom));
 }
 
@@ -209,6 +212,8 @@ select option {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .splash-sub {
@@ -221,7 +226,8 @@ select option {
   min-height: 100dvh;
   max-width: 480px;
   margin: 0 auto;
-  padding: 28px 20px 36px;
+  padding: calc(28px + env(safe-area-inset-top, 0px)) 20px
+    calc(36px + env(safe-area-inset-bottom, 0px));
 }
 
 .app-header {
@@ -324,6 +330,20 @@ select option {
 
 .input-with-addon {
   padding-right: 46px;
+}
+
+.input-mono {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-size: 12.5px;
+}
+
+/* iOS auto-zoom pada field < 16px bikin tampilan "kepotong"/geser saat fokus. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 .input-addon-btn {
@@ -980,7 +1000,10 @@ select option {
 .chat-layout {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 158px - env(safe-area-inset-bottom));
+  height: calc(100vh - 158px);
+  height: calc(
+    100dvh - 158px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+  );
 }
 
 .chat-messages {
@@ -1243,7 +1266,7 @@ select option {
   position: fixed;
   left: 12px;
   right: 12px;
-  top: 72px;
+  top: calc(72px + env(safe-area-inset-top, 0px));
   max-width: 456px;
   margin: 0 auto;
   z-index: 60;

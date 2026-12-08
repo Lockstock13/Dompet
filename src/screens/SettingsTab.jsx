@@ -95,7 +95,11 @@ export function SettingsTab({
       onNotify({ message: `Koneksi ${geminiModel} berhasil.`, tone: "success" });
     } catch (err) {
       const info = describeGeminiError(err, geminiModel);
-      onNotify({ message: `Uji koneksi gagal: ${info.hint}`, tone: "danger", duration: 5000 });
+      onNotify({
+        message: `Uji koneksi gagal: ${info.message} — ${info.hint}`,
+        tone: "danger",
+        duration: 10000,
+      });
     } finally {
       setTestingKey(false);
     }
@@ -199,11 +203,10 @@ export function SettingsTab({
               type={showKey ? "text" : "password"}
               value={keyInput}
               onChange={(e) => setKeyInput(e.target.value)}
-              placeholder={geminiKey ? "Masukkan API key baru (AIza...)" : "Tempel API key (AIza...)"}
+              placeholder={geminiKey ? "Masukkan API key baru" : "Tempel API key dari Google AI Studio"}
               autoComplete="off"
               spellCheck={false}
-              className="input input-with-addon"
-              style={{ fontFamily: "monospace", fontSize: 12.5 }}
+              className="input input-with-addon input-mono"
             />
             <button
               type="button"

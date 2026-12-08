@@ -12,13 +12,24 @@ export const STORAGE_KEYS = {
   START_TAB: "dompet_start_tab",
 };
 
-export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 export const GEMINI_MODELS = [
-  { id: "gemini-2.5-flash", label: "gemini-2.5-flash (Direkomendasikan)" },
-  { id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite (Cepat & Hemat Kuota)" },
-  { id: "gemini-2.0-flash", label: "gemini-2.0-flash (Versi Lama)" },
+  { id: "gemini-3.5-flash-lite", label: "gemini-3.5-flash-lite (Rekomendasi)" },
+  { id: "gemini-3.8-flash", label: "gemini-3.8-flash (Lebih pintar)" },
+  { id: "gemini-4-hydrogen", label: "gemini-4-hydrogen (Terbaru)" },
+  { id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite (Legacy)" },
 ];
+
+// Model lama yang sudah shutdown/dialihkan otomatis oleh Google.
+// Dibuang dari pilihan supaya user tidak menabrak 404.
+export const RETIRED_GEMINI_MODELS = new Set([
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-lite",
+  "gemini-2.5-flash",
+  "gemini-2.5-pro",
+]);
+
 
 export const DEFAULT_HEALTH_TARGET = 20;
 export const MIN_HEALTH_TARGET = 5;

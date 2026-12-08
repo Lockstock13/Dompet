@@ -78,37 +78,79 @@ export function describeGeminiError(err, model) {
   const em = String(err?.message || "Unknown error");
   const lower = em.toLowerCase();
 
-  if (lower.includes("api key not valid") || lower.includes("api_key_invalid")) {
+  if (
+    lower.includes("failed to fetch") ||
+    lower.includes("networkerror") ||
+    lower.includes("load failed") ||
+    lower.includes("network request failed")
+  ) {
     return {
       message: em,
-      hint: "API key tidak valid. Pastikan key dari Google AI Studio benar dan masih aktif.",
+      hint: "Tidak bisa menghubungi Google. Cek koneksi internet lalu coba lagi (VPN/adblock kadang memblokir).",
     };
   }
-  if (lower.includes("permission") || lower.includes("denied") || em.includes("403") || em.includes("401")) {
+  if (
+    lower.includes("api key not valid") ||
+    lower.includes("api_key_invalid") ||
+    lower.includes("api key expired")
+  ) {
     return {
       message: em,
-      hint: "Akses ditolak (401/403). Periksa pembatasan HTTP referrer atau status project di Google AI Studio.",
+      hint: "API key tidak valid atau kedaluwarsa. Buat key baru di Google AI Studio lalu simpan ulang di sini.",
+    };
+  }
+  if (lower.includes("unrestricted")) {
+    return {
+      message: em,
+      hint: "Key ini berstatus Unrestricted dan sekarang ditolak Google. Di AI Studio → API Keys, klik Add restrictions → Restrict to Gemini API only.",
+    };
+  }
+  if (lower.includes("leaked") || lower.includes("reported as leaked") || lower.includes("blocked")) {
+    return {
+      message: em,
+      hint: "Key diblokir/dianggap bocor oleh Google. Buat API key baru di Google AI Studio, lalu simpan ulang.",
+    };
+  }
+  if (
+    lower.includes("not found") ||
+    lower.includes("not supported for generatecontent") ||
+    em.includes("404")
+  ) {
+    return {
+      message: em,
+      hint: `Model "${model}" tidak tersedia. Pilih model lain di Pengaturan, misalnya gemini-3.5-flash-lite.`,
+    };
+  }
+  if (
+    lower.includes("permission") ||
+    lower.includes("denied") ||
+    em.includes("403") ||
+    em.includes("401")
+  ) {
+    return {
+      message: em,
+      hint: "Akses ditolak (401/403). Pastikan Generative Language API aktif, key dibatasi ke Gemini API, dan tidak ada HTTP-referrer restriction.",
     };
   }
   if (lower.includes("quota") || lower.includes("rate") || em.includes("429")) {
     return {
       message: em,
-      hint: "Kuota atau batas permintaan free tier tercapai. Tunggu sebentar lalu coba lagi.",
+      hint: "Kuota/batas free tier tercapai. Tunggu sebentar lalu coba lagi, atau ganti model.",
     };
   }
-  if (lower.includes("not found") || em.includes("404")) {
+  if (lower.includes("max_tokens") || lower.includes("tanpa output") || lower.includes("diblokir")) {
     return {
       message: em,
-      hint: `Model "${model}" tidak tersedia. Pilih model lain di Pengaturan.`,
+      hint: "Respons AI terpotong atau diblokir. Coba lagi dengan kalimat lebih singkat.",
     };
   }
   return {
     message: em,
-    hint: "Periksa koneksi internet dan API key. Pencatatan sementara dialihkan ke parser lokal.",
+    hint: "Periksa koneksi internet dan API key. Sementara itu pencatatan dialihkan ke parser lokal.",
   };
 }
 
-async function callGeminiAPI({ apiKey, model, prompt, maxOutputTokens = 512 }) {
+async function callGeminiAPI({ apiKey, model, prompt, maxOutputTokens = 2048 }) {
   const activeModel = model || DEFAULT_GEMINI_MODEL;
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     activeModel
@@ -124,7 +166,6 @@ async function callGeminiAPI({ apiKey, model, prompt, maxOutputTokens = 512 }) {
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {
         responseMimeType: "application/json",
-        temperature: 0.1,
         maxOutputTokens,
       },
     }),
@@ -132,11 +173,30 @@ async function callGeminiAPI({ apiKey, model, prompt, maxOutputTokens = 512 }) {
 
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    const errMsg = data?.error?.message || `HTTP ${res.status}`;
-    throw new Error(errMsg);
+    const errMsg = data?.error?.message || `HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ""}`;
+    const reason = data?.error?.details?.find((d) => d && d.reason)?.reason;
+    const err = new Error(reason ? `${errMsg} (${reason})` : errMsg);
+    err.status = res.status;
+    err.reason = reason;
+    throw err;
   }
 
-  const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+  const candidate = data?.candidates?.[0];
+  const parts = candidate?.content?.parts || [];
+  // Gemini 3+ mengembalikan "thought parts" (thought: true). Ambil teks jawaban saja.
+  const raw = parts
+    .filter((p) => p && !p.thought && typeof p.text === "string")
+    .map((p) => p.text)
+    .join("");
+
+  if (!raw) {
+    const block = data?.promptFeedback?.blockReason;
+    if (block) throw new Error(`Permintaan diblokir (${block}).`);
+    if (candidate?.finishReason) {
+      throw new Error(`Model berhenti tanpa output (${candidate.finishReason}).`);
+    }
+  }
+
   return raw;
 }
 
@@ -181,7 +241,7 @@ export async function testGeminiConnection({ apiKey, model = DEFAULT_GEMINI_MODE
     apiKey: cleanKey,
     model,
     prompt: 'Return JSON: {"ok":true}',
-    maxOutputTokens: 32,
+    maxOutputTokens: 256,
   });
 
   if (!raw) {

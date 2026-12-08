@@ -3,6 +3,7 @@ import {
   DEFAULT_HEALTH_TARGET,
   MAX_HEALTH_TARGET,
   MIN_HEALTH_TARGET,
+  RETIRED_GEMINI_MODELS,
   STORAGE_KEYS,
   VALID_TX_TYPES,
   normalizeCategoryForType,
@@ -105,7 +106,10 @@ export function saveTransactionsToStorage(transactions) {
 
 export function loadSettingsFromStorage() {
   const geminiKey = (safeGetItem(STORAGE_KEYS.GEMINI_KEY) || "").trim();
-  const geminiModel = (safeGetItem(STORAGE_KEYS.GEMINI_MODEL) || "").trim() || DEFAULT_GEMINI_MODEL;
+  const storedModel = (safeGetItem(STORAGE_KEYS.GEMINI_MODEL) || "").trim();
+  const geminiModel = !storedModel || RETIRED_GEMINI_MODELS.has(storedModel)
+    ? DEFAULT_GEMINI_MODEL
+    : storedModel;
   const rawTarget = safeGetItem(STORAGE_KEYS.HEALTH_TARGET);
   const healthTarget = rawTarget ? clampHealthTarget(rawTarget) : DEFAULT_HEALTH_TARGET;
   const privacyOnLaunch = safeGetItem(STORAGE_KEYS.PRIVACY_ON_LAUNCH) === "true";

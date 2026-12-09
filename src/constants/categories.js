@@ -10,15 +10,14 @@ export const STORAGE_KEYS = {
   DASH_SECTIONS: "dompet_dash_sections_v2",
   DEFAULT_BUDGET: "dompet_default_budget_c",
   START_TAB: "dompet_start_tab",
+  GEMINI_LAST_TEST: "dompet_gemini_last_test",
 };
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 export const GEMINI_MODELS = [
-  { id: "gemini-3.5-flash-lite", label: "gemini-3.5-flash-lite (Rekomendasi)" },
+  { id: "gemini-3.5-flash-lite", label: "gemini-3.5-flash-lite (Rekomendasi · cepat & gratis)" },
   { id: "gemini-3.8-flash", label: "gemini-3.8-flash (Lebih pintar)" },
-  { id: "gemini-4-hydrogen", label: "gemini-4-hydrogen (Terbaru)" },
-  { id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite (Legacy)" },
 ];
 
 // Model lama yang sudah shutdown/dialihkan otomatis oleh Google.
@@ -27,7 +26,9 @@ export const RETIRED_GEMINI_MODELS = new Set([
   "gemini-2.0-flash",
   "gemini-2.0-flash-lite",
   "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
   "gemini-2.5-pro",
+  "gemini-4-hydrogen",
 ]);
 
 

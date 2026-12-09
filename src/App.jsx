@@ -18,6 +18,7 @@ import { buildDemoTransactions } from "./constants/demoData.js";
 import { useBudget } from "./hooks/useBudget.js";
 import { useOnlineStatus } from "./hooks/useOnlineStatus.js";
 import { useSettings } from "./hooks/useSettings.js";
+import { useStorageHealth } from "./hooks/useStorageHealth.js";
 import { useToast } from "./hooks/useToast.js";
 import { useTransactions } from "./hooks/useTransactions.js";
 import { ChatTab, INITIAL_CHAT_MSG } from "./screens/ChatTab.jsx";
@@ -30,8 +31,9 @@ import { TransactionsTab } from "./screens/TransactionsTab.jsx";
 import {
   loadAllBudgetsFromStorage,
   replaceAllBudgetsInStorage,
+  requestPersistentStorage,
 } from "./services/storage.js";
-import { pad2, todayStr } from "./utils/date.js";
+import { isBackupDue, pad2, todayStr } from "./utils/date.js";
 import {
   buildBackupPayload,
   exportTransactionsCSV,
@@ -99,9 +101,18 @@ export default function App() {
   } = useTransactions();
 
   const { toast, showToast, dismissToast } = useToast();
+  const { storageError, clearStorageError } = useStorageHealth();
 
   const [screen, setScreen] = useState("splash");
-  const [activeTab, setActiveTab] = useState(() => startTab || "chat");
+  const [activeTab, setActiveTab] = useState(() => {
+    try {
+      const requested = new URLSearchParams(window.location.search).get("tab");
+      if (requested === "dashboard" || requested === "chat") return requested;
+    } catch {
+      // Ignore URL parsing errors
+    }
+    return startTab || "chat";
+  });
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
   const [monthDrawerOpen, setMonthDrawerOpen] = useState(false);
@@ -135,6 +146,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    requestPersistentStorage();
+  }, []);
+
+  useEffect(() => {
     try {
       sessionStorage.setItem(CHAT_SESSION_KEY, JSON.stringify(chatMessages.slice(-40)));
     } catch {
@@ -143,6 +158,7 @@ export default function App() {
   }, [chatMessages]);
 
   const stats = calculatePeriodStats(transactions, selectedYear, selectedMonth);
+  const backupDue = isBackupDue(lastBackupAt, transactions.length);
 
   const stepMonth = (delta) => {
     const d = new Date(selectedYear, selectedMonth + delta, 1);
@@ -604,6 +620,34 @@ export default function App() {
             <div style={{ flex: 1 }}>
               Data tersimpan sebelumnya tidak valid dan tidak ditimpa otomatis. Tambahkan transaksi baru atau pulihkan lewat Backup JSON.
             </div>
+          </div>
+        )}
+
+        {storageError && (
+          <div className="alert-banner danger">
+            <IconAlert size={15} />
+            <div style={{ flex: 1 }}>
+              Penyimpanan browser penuh atau diblokir — perubahan terbaru{" "}
+              <strong>belum tersimpan</strong>. Unduh backup JSON, lalu hapus data lama.
+            </div>
+            <button type="button" className="alert-action" onClick={clearStorageError}>
+              Tutup
+            </button>
+          </div>
+        )}
+
+        {backupDue && activeTab !== "settings" && (
+          <div className="alert-banner warning">
+            <IconAlert size={15} />
+            <div style={{ flex: 1 }}>
+              {lastBackupAt
+                ? "Sudah lebih dari 14 hari sejak backup terakhir."
+                : "Data ini belum pernah di-backup."}{" "}
+              Semua catatan hanya tersimpan di browser ini.
+            </div>
+            <button type="button" className="alert-action" onClick={handleBackupJSON}>
+              Backup
+            </button>
           </div>
         )}
 

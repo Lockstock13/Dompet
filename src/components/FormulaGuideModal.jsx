@@ -1,7 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { IconClose } from "./Icons.jsx";
+import { useDialogFocus } from "../hooks/useDialogFocus.js";
 
 export function FormulaGuideModal({ open, onClose }) {
+  const cardRef = useRef(null);
+  useDialogFocus(cardRef, open, onClose);
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
@@ -23,7 +26,7 @@ export function FormulaGuideModal({ open, onClose }) {
         if (e.target === e.currentTarget) onClose?.();
       }}
     >
-      <div className="modal-card fade" style={{ maxWidth: 420 }}>
+      <div className="modal-card fade" style={{ maxWidth: 420 }} ref={cardRef} tabIndex={-1}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
           <h2 id="guide-title" style={{ fontSize: 15, fontWeight: 800 }}>
             Cara Kerja dompet. (Y = C + I + S)

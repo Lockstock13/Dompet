@@ -29,12 +29,41 @@ export function safeGetItem(key) {
   }
 }
 
+export const STORAGE_ERROR_EVENT = "dompet-storage-error";
+
+function notifyStorageError(key, error) {
+  try {
+    if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+      window.dispatchEvent(
+        new CustomEvent(STORAGE_ERROR_EVENT, { detail: { key, error } })
+      );
+    }
+  } catch {
+    // Ignore environments without CustomEvent support
+  }
+}
+
 export function safeSetItem(key, value) {
   const store = getStorage();
   if (!store) return false;
   try {
     store.setItem(key, value);
     return true;
+  } catch (error) {
+    notifyStorageError(key, error);
+    return false;
+  }
+}
+
+/**
+ * Ask the browser to keep localStorage data during storage pressure.
+ * No-op (returns false) where the API is unavailable.
+ */
+export async function requestPersistentStorage() {
+  try {
+    if (typeof navigator === "undefined" || !navigator.storage?.persist) return false;
+    if (navigator.storage.persisted && (await navigator.storage.persisted())) return true;
+    return Boolean(await navigator.storage.persist());
   } catch {
     return false;
   }
@@ -102,6 +131,34 @@ export function loadTransactionsFromStorage() {
 
 export function saveTransactionsToStorage(transactions) {
   return safeSetItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(transactions));
+}
+
+export function loadLastGeminiTest() {
+  const raw = safeGetItem(STORAGE_KEYS.GEMINI_LAST_TEST);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    return {
+      ok: Boolean(parsed.ok),
+      at: typeof parsed.at === "string" ? parsed.at : null,
+      model: typeof parsed.model === "string" ? parsed.model : "",
+      message: typeof parsed.message === "string" ? parsed.message : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastGeminiTest(result) {
+  const payload = {
+    ok: Boolean(result?.ok),
+    at: result?.at || new Date().toISOString(),
+    model: typeof result?.model === "string" ? result.model : "",
+    message: typeof result?.message === "string" ? result.message : "",
+  };
+  safeSetItem(STORAGE_KEYS.GEMINI_LAST_TEST, JSON.stringify(payload));
+  return payload;
 }
 
 export function loadSettingsFromStorage() {

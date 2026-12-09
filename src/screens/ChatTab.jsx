@@ -69,6 +69,12 @@ export function ChatTab({
   const messagesRef = useRef(null);
   const recognitionRef = useRef(null);
   const sendMessageRef = useRef(null);
+  const speechSupported = useMemo(
+    () =>
+      typeof window !== "undefined" &&
+      Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
+    []
+  );
 
   const nowDate = new Date();
   const effectiveYear = selectedYear ?? nowDate.getFullYear();
@@ -247,6 +253,23 @@ export function ChatTab({
     onConsumeQuickPrompt?.();
     sendMessageRef.current?.(text);
   }, [pendingQuickPrompt, onConsumeQuickPrompt]);
+
+  const handlePasteClipboard = async () => {
+    try {
+      if (!navigator.clipboard?.readText) throw new Error("Clipboard API tidak tersedia");
+      const text = (await navigator.clipboard.readText()).trim();
+      if (!text) {
+        onNotify?.({ message: "Clipboard kosong. Salin teks transaksi dulu.", tone: "info" });
+        return;
+      }
+      setInput(text);
+    } catch {
+      onNotify?.({
+        message: "Browser tidak mengizinkan tempel otomatis. Tekan lama kolom input lalu pilih Tempel.",
+        tone: "info",
+      });
+    }
+  };
 
   const handleToggleVoice = () => {
     const SpeechRec =
@@ -462,10 +485,13 @@ export function ChatTab({
   return (
     <div className="fade chat-layout">
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
-        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
-          Mode:{" "}
+        <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
           <strong style={{ color: geminiKey && isOnline ? "var(--income)" : "var(--text-secondary)" }}>
-            {geminiKey ? (isOnline ? "Gemini AI Aktif" : "Mode Pintar (Offline)") : "Mode Pintar (Offline)"}
+            {geminiKey
+              ? isOnline
+                ? "Gemini AI aktif"
+                : "Gemini siap · sedang offline"
+              : "Parser lokal aktif"}
           </strong>
         </span>
 
@@ -537,7 +563,7 @@ export function ChatTab({
 
               {msg.isQa && (
                 <div style={{ fontSize: 10.5, color: "var(--text-muted)", marginTop: 6 }}>
-                  Sumber: {msg.source === "gemini" ? "Gemini AI" : "Mode Pintar (Offline)"}
+                  Sumber: {msg.source === "gemini" ? "Gemini AI" : "Parser lokal"}
                 </div>
               )}
 
@@ -758,7 +784,7 @@ export function ChatTab({
 
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
                     <span style={{ fontSize: 10.5, color: "var(--text-muted)" }}>
-                      Sumber: {msg.source === "gemini" ? "Gemini AI" : "Mode Pintar (Offline)"}
+                      Sumber: {msg.source === "gemini" ? "Gemini AI" : "Parser lokal"}
                     </span>
                     {msg.status === "confirmed" && (
                       <span style={{ fontSize: 11, fontWeight: 700, color: "var(--income)" }}>
@@ -850,6 +876,14 @@ export function ChatTab({
 
       <div className="chat-composer">
         <div className="quick-chips-scroll" aria-label="Contoh cepat">
+          <button
+            type="button"
+            className="quick-chip quick-chip-paste"
+            onClick={handlePasteClipboard}
+            title="Tempel teks dari clipboard"
+          >
+            📋 Tempel
+          </button>
           {frequentPrompts.map((example) => (
             <button
               key={example}
@@ -881,16 +915,18 @@ export function ChatTab({
             className="chat-input"
             aria-label="Tulis transaksi atau tanya AI"
           />
-          <button
-            type="button"
-            onClick={handleToggleVoice}
-            disabled={parsing}
-            className={`chat-mic-btn ${listening ? "listening" : ""}`}
-            aria-label={listening ? "Hentikan input suara" : "Catat lewat suara"}
-            title={listening ? "Ketuk untuk berhenti merekam" : "Catat transaksi lewat suara"}
-          >
-            <IconMic size={17} />
-          </button>
+          {speechSupported && (
+            <button
+              type="button"
+              onClick={handleToggleVoice}
+              disabled={parsing}
+              className={`chat-mic-btn ${listening ? "listening" : ""}`}
+              aria-label={listening ? "Hentikan input suara" : "Catat lewat suara"}
+              title={listening ? "Ketuk untuk berhenti merekam" : "Catat transaksi lewat suara"}
+            >
+              <IconMic size={17} />
+            </button>
+          )}
           <button
             type="submit"
             disabled={parsing || !input.trim()}

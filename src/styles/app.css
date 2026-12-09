@@ -971,7 +971,10 @@ select option {
   gap: 6px;
   overflow-x: auto;
   padding-bottom: 2px;
+  padding-right: 20px;
   scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
 }
 
 .quick-chips-scroll::-webkit-scrollbar {
@@ -985,10 +988,15 @@ select option {
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+.quick-chip-paste {
+  border-color: rgba(99, 102, 241, 0.4);
+  color: #c4b5fd;
 }
 
 .quick-chip:hover {
@@ -1257,7 +1265,7 @@ select option {
 }
 
 .nav-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -1371,12 +1379,93 @@ select option {
   color: #fca5a5;
 }
 
+.alert-banner .alert-action {
+  flex: none;
+  align-self: center;
+  padding: 6px 11px;
+  min-height: 32px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.alert-banner .alert-action:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ai-test-result {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ai-test-result.ok {
+  border-color: rgba(74, 222, 128, 0.35);
+  background: rgba(74, 222, 128, 0.07);
+}
+
+.ai-test-result.fail {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.07);
+}
+
+.ai-test-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.ai-test-result.ok .ai-test-head {
+  color: var(--income);
+}
+
+.ai-test-result.fail .ai-test-head {
+  color: #fca5a5;
+}
+
+.ai-test-time {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.ai-test-model {
+  margin-top: 2px;
+  color: var(--text-secondary);
+}
+
+.ai-test-error {
+  display: block;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.28);
+  color: #fecaca;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-size: 11.5px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 /* AI-First Enhancements */
 .chat-manual-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-primary);
   background: var(--bg-elevated);

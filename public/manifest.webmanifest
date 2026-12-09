@@ -2,11 +2,28 @@
   "name": "dompet.",
   "short_name": "dompet.",
   "description": "Catatan keuangan pribadi dengan framework Y = C + I + S",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
+  "lang": "id",
   "background_color": "#08080f",
   "theme_color": "#08080f",
+  "shortcuts": [
+    {
+      "name": "Catat dengan AI",
+      "short_name": "Catat AI",
+      "url": "/?tab=chat",
+      "icons": [{ "src": "/icon-192-v2.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "url": "/?tab=dashboard",
+      "icons": [{ "src": "/icon-192-v2.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "/icon-192-v2.png",

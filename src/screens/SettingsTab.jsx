@@ -16,7 +16,11 @@ import {
   MONTHS,
 } from "../constants/categories.js";
 import { describeGeminiError, testGeminiConnection } from "../services/geminiParser.js";
-import { loadAllBudgetsFromStorage } from "../services/storage.js";
+import {
+  loadAllBudgetsFromStorage,
+  loadLastGeminiTest,
+  saveLastGeminiTest,
+} from "../services/storage.js";
 import { parseBackupObject, parseCSVTransactions } from "../utils/export.js";
 import { formatThousandsInput, maskApiKey, parseAmountInput } from "../utils/format.js";
 
@@ -28,6 +32,17 @@ function formatBackupStatus(lastBackupAt) {
   if (days <= 0) return "Terakhir backup: hari ini";
   if (days === 1) return "Terakhir backup: kemarin";
   return `Terakhir backup: ${days} hari lalu`;
+}
+
+function formatTestTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  try {
+    return d.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+  } catch {
+    return d.toLocaleString();
+  }
 }
 
 export function SettingsTab({
@@ -59,6 +74,8 @@ export function SettingsTab({
   const [keyInput, setKeyInput] = useState("");
   const [showKey, setShowKey] = useState(false);
   const [testingKey, setTestingKey] = useState(false);
+  const [lastTest, setLastTest] = useState(() => loadLastGeminiTest());
+  const [copyState, setCopyState] = useState("");
   const [budgetDraft, setBudgetDraft] = useState(() =>
     defaultBudget > 0 ? formatThousandsInput(defaultBudget) : ""
   );
@@ -90,11 +107,27 @@ export function SettingsTab({
       return;
     }
     setTestingKey(true);
+    setCopyState("");
+    const testedAt = new Date().toISOString();
     try {
       await testGeminiConnection({ apiKey: keyToTest, model: geminiModel });
+      const result = saveLastGeminiTest({
+        ok: true,
+        at: testedAt,
+        model: geminiModel,
+        message: "Koneksi berhasil.",
+      });
+      setLastTest(result);
       onNotify({ message: `Koneksi ${geminiModel} berhasil.`, tone: "success" });
     } catch (err) {
       const info = describeGeminiError(err, geminiModel);
+      const result = saveLastGeminiTest({
+        ok: false,
+        at: testedAt,
+        model: geminiModel,
+        message: `${info.message}\n${info.hint}`,
+      });
+      setLastTest(result);
       onNotify({
         message: `Uji koneksi gagal: ${info.message} — ${info.hint}`,
         tone: "danger",
@@ -103,6 +136,18 @@ export function SettingsTab({
     } finally {
       setTestingKey(false);
     }
+  };
+
+  const handleCopyTestError = async () => {
+    if (!lastTest?.message) return;
+    const text = `Model: ${lastTest.model}\nWaktu: ${formatTestTime(lastTest.at)}\n${lastTest.message}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyState("Tersalin ✓");
+    } catch {
+      setCopyState("Gagal menyalin");
+    }
+    setTimeout(() => setCopyState(""), 2500);
   };
 
   const handleSaveDefaultBudget = (e) => {
@@ -245,7 +290,30 @@ export function SettingsTab({
           </button>
         )}
 
-        <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 10, lineHeight: 1.55 }}>
+        {lastTest && (
+          <div className={`ai-test-result ${lastTest.ok ? "ok" : "fail"}`}>
+            <div className="ai-test-head">
+              <span>{lastTest.ok ? "✓ Koneksi terakhir berhasil" : "✕ Koneksi terakhir gagal"}</span>
+              <span className="ai-test-time num">{formatTestTime(lastTest.at)}</span>
+            </div>
+            <div className="ai-test-model">Model: {lastTest.model || "-"}</div>
+            {!lastTest.ok && (
+              <>
+                <code className="ai-test-error">{lastTest.message}</code>
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={handleCopyTestError}
+                  style={{ marginTop: 8, width: "auto", minHeight: 36, padding: "0 12px" }}
+                >
+                  {copyState || "Salin detail error"}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        <p style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 10, lineHeight: 1.55 }}>
           API key dikirim langsung melalui header HTTPS ke Google AI Studio dan tidak disimpan di server mana pun.
         </p>
       </section>

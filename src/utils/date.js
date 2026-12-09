@@ -82,6 +82,31 @@ export function isSameYear(dateStr, year) {
 }
 
 /**
+ * Whole days elapsed since an ISO timestamp (null if unparseable).
+ */
+export function daysSince(isoDate, now = new Date()) {
+  const ts = Date.parse(isoDate);
+  if (!Number.isFinite(ts)) return null;
+  return Math.max(0, Math.floor((now.getTime() - ts) / (1000 * 60 * 60 * 24)));
+}
+
+export const BACKUP_REMINDER_DAYS = 14;
+
+/**
+ * True when there is data but no recent JSON backup.
+ */
+export function isBackupDue(
+  lastBackupAt,
+  transactionCount,
+  days = BACKUP_REMINDER_DAYS,
+  now = new Date()
+) {
+  if (!transactionCount) return false;
+  const since = daysSince(lastBackupAt, now);
+  return since === null || since >= days;
+}
+
+/**
  * Return the last `count` months ending at (year, monthIndex) in chronological order.
  */
 export function getLastNMonths(year, monthIndex, count = 3) {

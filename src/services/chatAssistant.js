@@ -1,4 +1,4 @@
-import { DEFAULT_GEMINI_MODEL, MONTHS, getCat } from "../constants/categories.js";
+import { DEFAULT_GEMINI_MODEL, MONTHS } from "../constants/categories.js";
 import { extractAmount } from "./localParser.js";
 import {
   buildBudgetStatus,
@@ -6,6 +6,7 @@ import {
   calculatePeriodStats,
 } from "../utils/finance.js";
 import { formatRp, formatShort, formatSignedRp } from "../utils/format.js";
+import { requestGemini } from "./geminiClient.js";
 
 const ALTERNATE_CATEGORY_MAP = {
   food: ["shopping", "entertainment"],
@@ -205,33 +206,10 @@ Data bulan ${monthLabel}:
 
 Pertanyaan pengguna: "${text}"`;
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model || DEFAULT_GEMINI_MODEL
-  )}:generateContent`;
-
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey,
-    },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.3,
-        maxOutputTokens: 256,
-      },
-    }),
+  return requestGemini({
+    apiKey,
+    model,
+    prompt,
+    maxOutputTokens: 1024,
   });
-
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    throw new Error(data?.error?.message || `HTTP ${res.status}`);
-  }
-
-  const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-  if (!reply) {
-    throw new Error("Tidak ada jawaban dari AI.");
-  }
-  return reply;
 }

@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useDialogFocus } from "../hooks/useDialogFocus.js";
 
 export function ConfirmModal({
   open,
@@ -12,6 +13,9 @@ export function ConfirmModal({
   onAlt,
   onCancel,
 }) {
+  const cardRef = useRef(null);
+  useDialogFocus(cardRef, open, onCancel);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
@@ -33,7 +37,7 @@ export function ConfirmModal({
         if (e.target === e.currentTarget) onCancel?.();
       }}
     >
-      <div className="modal-card fade">
+      <div className="modal-card fade" ref={cardRef} tabIndex={-1}>
         <div id="modal-title" style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>
           {title}
         </div>

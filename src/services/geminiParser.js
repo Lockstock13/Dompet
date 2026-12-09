@@ -5,6 +5,10 @@ import {
   normalizeCategoryForType,
 } from "../constants/categories.js";
 import { isValidDateStr, shiftDaysStr, todayStr } from "../utils/date.js";
+import {
+  requestGemini,
+  TRANSACTION_RESPONSE_JSON_SCHEMA,
+} from "./geminiClient.js";
 
 function buildPrompt(message, today, yesterday) {
   return `You are a personal finance parser for Indonesian users (Y = C + I + S framework).
@@ -78,7 +82,32 @@ export function describeGeminiError(err, model) {
   const em = String(err?.message || "Unknown error");
   const lower = em.toLowerCase();
 
+  if (err?.code === "NO_KEY") {
+    return {
+      message: em,
+      hint: "Isi API key Gemini terlebih dahulu, lalu tekan Simpan Key.",
+    };
+  }
+  if (err?.code === "TIMEOUT") {
+    return {
+      message: em,
+      hint: "Google tidak merespons tepat waktu. Cek sinyal/Wi-Fi, matikan VPN sementara, lalu coba lagi.",
+    };
+  }
+  if (err?.code === "MAX_TOKENS") {
+    return {
+      message: em,
+      hint: "Jawaban AI kehabisan token. Coba lagi dengan kalimat lebih singkat atau tanpa banyak item sekaligus.",
+    };
+  }
+  if (err?.code === "BLOCKED") {
+    return {
+      message: em,
+      hint: "Permintaan diblokir filter keamanan Google. Ubah kalimat atau catat manual lewat form.",
+    };
+  }
   if (
+    err?.code === "NETWORK" ||
     lower.includes("failed to fetch") ||
     lower.includes("networkerror") ||
     lower.includes("load failed") ||
@@ -138,66 +167,10 @@ export function describeGeminiError(err, model) {
       hint: "Kuota/batas free tier tercapai. Tunggu sebentar lalu coba lagi, atau ganti model.",
     };
   }
-  if (lower.includes("max_tokens") || lower.includes("tanpa output") || lower.includes("diblokir")) {
-    return {
-      message: em,
-      hint: "Respons AI terpotong atau diblokir. Coba lagi dengan kalimat lebih singkat.",
-    };
-  }
   return {
     message: em,
     hint: "Periksa koneksi internet dan API key. Sementara itu pencatatan dialihkan ke parser lokal.",
   };
-}
-
-async function callGeminiAPI({ apiKey, model, prompt, maxOutputTokens = 2048 }) {
-  const activeModel = model || DEFAULT_GEMINI_MODEL;
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    activeModel
-  )}:generateContent`;
-
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey,
-    },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        responseMimeType: "application/json",
-        maxOutputTokens,
-      },
-    }),
-  });
-
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    const errMsg = data?.error?.message || `HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ""}`;
-    const reason = data?.error?.details?.find((d) => d && d.reason)?.reason;
-    const err = new Error(reason ? `${errMsg} (${reason})` : errMsg);
-    err.status = res.status;
-    err.reason = reason;
-    throw err;
-  }
-
-  const candidate = data?.candidates?.[0];
-  const parts = candidate?.content?.parts || [];
-  // Gemini 3+ mengembalikan "thought parts" (thought: true). Ambil teks jawaban saja.
-  const raw = parts
-    .filter((p) => p && !p.thought && typeof p.text === "string")
-    .map((p) => p.text)
-    .join("");
-
-  if (!raw) {
-    const block = data?.promptFeedback?.blockReason;
-    if (block) throw new Error(`Permintaan diblokir (${block}).`);
-    if (candidate?.finishReason) {
-      throw new Error(`Model berhenti tanpa output (${candidate.finishReason}).`);
-    }
-  }
-
-  return raw;
 }
 
 export async function parseWithGemini({
@@ -205,14 +178,23 @@ export async function parseWithGemini({
   apiKey,
   model = DEFAULT_GEMINI_MODEL,
   now = new Date(),
+  signal = null,
 }) {
   const today = todayStr(now);
   const yesterday = shiftDaysStr(-1, now);
   const prompt = buildPrompt(text, today, yesterday);
 
-  const raw = await callGeminiAPI({ apiKey, model, prompt });
-  let parsedJson = null;
+  const raw = await requestGemini({
+    apiKey,
+    model,
+    prompt,
+    maxOutputTokens: 2048,
+    responseMimeType: "application/json",
+    responseJsonSchema: TRANSACTION_RESPONSE_JSON_SCHEMA,
+    signal,
+  });
 
+  let parsedJson;
   try {
     parsedJson = JSON.parse(raw);
   } catch {
@@ -231,21 +213,22 @@ export async function parseWithGemini({
   return transactions;
 }
 
-export async function testGeminiConnection({ apiKey, model = DEFAULT_GEMINI_MODEL }) {
+export async function testGeminiConnection({ apiKey, model = DEFAULT_GEMINI_MODEL, signal = null }) {
   const cleanKey = String(apiKey || "").trim();
   if (!cleanKey) {
-    throw new Error("API key belum diisi.");
+    const err = new Error("API key belum diisi.");
+    err.code = "NO_KEY";
+    throw err;
   }
 
-  const raw = await callGeminiAPI({
+  await requestGemini({
     apiKey: cleanKey,
     model,
     prompt: 'Return JSON: {"ok":true}',
-    maxOutputTokens: 256,
+    maxOutputTokens: 512,
+    signal,
   });
 
-  if (!raw) {
-    throw new Error("Model tidak memberikan respons.");
-  }
   return true;
 }
+

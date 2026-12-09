@@ -19,12 +19,15 @@ npm install
 npm run dev
 ```
 
-## Test & Build
+## Test, Lint & Build
 
 ```bash
+npm run lint
 npm test
 npm run build
 ```
+
+CI menjalankan ketiganya lewat GitHub Actions di `.github/workflows/ci.yml`.
 
 ## Deploy ke Vercel
 1. Push ke GitHub
@@ -33,4 +36,5 @@ npm run build
 
 ## AI Parsing
 Pakai Gemini API (ada free tier; limit mengikuti quota Google AI Studio).
+Model default: `gemini-3.5-flash-lite` (fallback otomatis jika model lama 404).
 Dapat API key di: https://aistudio.google.com

@@ -23,6 +23,7 @@ import {
 } from "../services/storage.js";
 import { parseBackupObject, parseCSVTransactions } from "../utils/export.js";
 import { formatThousandsInput, maskApiKey, parseAmountInput } from "../utils/format.js";
+import { APP_VERSION } from "../constants/categories.js";
 
 function formatBackupStatus(lastBackupAt) {
   if (!lastBackupAt) return "Belum pernah backup JSON";
@@ -510,7 +511,7 @@ export function SettingsTab({
 
       <section className="card" style={{ fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.8 }}>
         <div style={{ fontWeight: 700, color: "var(--text-primary)", marginBottom: 2 }}>
-          dompet. v2.1
+          dompet. v{APP_VERSION}
         </div>
         Framework: Y = C + I + S
         <br />

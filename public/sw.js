@@ -1,4 +1,4 @@
-const CACHE = "dompet-pwa-v5";
+const CACHE = "dompet-pwa-v6";
 const FONT_CACHE = "dompet-fonts-v1";
 const CORE = [
   "/",

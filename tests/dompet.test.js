@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { readFileSync } from "node:fs";
+import { describe, it, test } from "node:test";
 
-import { normalizeCategoryForType } from "../src/constants/categories.js";
+import { APP_VERSION, normalizeCategoryForType } from "../src/constants/categories.js";
 import { buildDemoTransactions } from "../src/constants/demoData.js";
 import {
   answerFinanceQuestionLocally,
@@ -371,4 +372,11 @@ describe("chat assistant Q&A and category suggestion utilities", () => {
     });
     assert.ok(deficitReply.includes("-Rp 45.000"));
   });
+});
+
+test("APP_VERSION matches package.json version", () => {
+  const pkg = JSON.parse(
+    readFileSync(new URL("../package.json", import.meta.url), "utf8")
+  );
+  assert.equal(APP_VERSION, pkg.version);
 });

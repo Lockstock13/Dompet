@@ -125,7 +125,7 @@ dompet/
 ├── .github/workflows/ci.yml   # CI: lint + test + build
 ├── public/
 │   ├── manifest.webmanifest   # PWA manifest + shortcuts
-│   └── sw.js                  # Service worker (cache: dompet-pwa-v5)
+│   └── sw.js                  # Service worker (cache: dompet-pwa-v6)
 ├── src/
 │   ├── App.jsx                # Shell aplikasi & tab routing
 │   ├── main.jsx

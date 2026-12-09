@@ -13,6 +13,8 @@ export const STORAGE_KEYS = {
   GEMINI_LAST_TEST: "dompet_gemini_last_test",
 };
 
+export const APP_VERSION = "2.2.0";
+
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 export const GEMINI_MODELS = [

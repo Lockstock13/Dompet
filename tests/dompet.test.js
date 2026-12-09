@@ -380,3 +380,91 @@ test("APP_VERSION matches package.json version", () => {
   );
   assert.equal(APP_VERSION, pkg.version);
 });
+
+test("local parser understands Indonesian number words and slang amounts", () => {
+  const now = new Date(2026, 0, 15);
+
+  const kopi = parseLocalTransactions("kopi lima puluh ribu", now);
+  assert.equal(kopi.length, 1);
+  assert.equal(kopi[0].categoryId, "food");
+  assert.equal(kopi[0].amount, 50_000);
+  assert.equal(kopi[0].note, "Kopi");
+
+  const cicilan = parseLocalTransactions("dua juta buat cicilan", now);
+  assert.equal(cicilan[0].categoryId, "cicilan");
+  assert.equal(cicilan[0].amount, 2_000_000);
+
+  const nabung = parseLocalTransactions("nabung sejuta", now);
+  assert.equal(nabung[0].categoryId, "goal");
+  assert.equal(nabung[0].type, "saving");
+  assert.equal(nabung[0].amount, 1_000_000);
+
+  const setengah = parseLocalTransactions("nabung setengah juta", now);
+  assert.equal(setengah[0].amount, 500_000);
+
+  const bensin = parseLocalTransactions("gocap buat bensin", now);
+  assert.equal(bensin[0].categoryId, "transport");
+  assert.equal(bensin[0].amount, 50_000);
+
+  const parkir = parseLocalTransactions("parkir 5 rebu", now);
+  assert.equal(parkir[0].categoryId, "transport");
+  assert.equal(parkir[0].amount, 5_000);
+  assert.equal(parkir[0].note, "Parkir");
+
+  const ceban = parseLocalTransactions("bayar parkir ceban", now);
+  assert.equal(ceban[0].amount, 10_000);
+});
+
+test("local parser understands richer relative and explicit dates", () => {
+  const now = new Date(2026, 0, 15);
+
+  const gajian = parseLocalTransactions("2 hari lalu gajian 8jt", now);
+  assert.equal(gajian[0].date, "2026-01-13");
+  assert.equal(gajian[0].categoryId, "salary");
+
+  const duaHari = parseLocalTransactions("dua hari yang lalu kopi 25rb", now);
+  assert.equal(duaHari[0].date, "2026-01-13");
+  assert.equal(duaHari[0].note, "Kopi");
+
+  const besok = parseLocalTransactions("besok bayar kos 1.5jt", now);
+  assert.equal(besok[0].date, "2026-01-16");
+  assert.equal(besok[0].categoryId, "utilities");
+
+  const lusa = parseLocalTransactions("lusa kopi 25rb", now);
+  assert.equal(lusa[0].date, "2026-01-17");
+
+  const tgl = parseLocalTransactions("tgl 5 kopi 25rb", now);
+  assert.equal(tgl[0].date, "2026-01-05");
+  assert.equal(tgl[0].note, "Kopi");
+
+  const explicit = parseLocalTransactions("parkir 5rb tanggal 12/05/2026", now);
+  assert.equal(explicit[0].date, "2026-05-12");
+
+  const monthName = parseLocalTransactions("kopi 25rb 5 mei 2026", now);
+  assert.equal(monthName[0].date, "2026-05-05");
+  assert.equal(monthName[0].note, "Kopi");
+
+  const mingguLalu = parseLocalTransactions("minggu lalu beli pulsa 50rb", now);
+  assert.equal(mingguLalu[0].date, "2026-01-08");
+});
+
+test("local parser disambiguates ojol rides vs driver income and tiket konser", () => {
+  const now = new Date(2026, 0, 15);
+
+  const ride = parseLocalTransactions("naik ojol 20rb", now);
+  assert.equal(ride[0].type, "expense");
+  assert.equal(ride[0].categoryId, "transport");
+  assert.equal(ride[0].amount, 20_000);
+
+  const driver = parseLocalTransactions("ngojek dapat 150rb", now);
+  assert.equal(driver[0].type, "income");
+  assert.equal(driver[0].categoryId, "freelance");
+  assert.equal(driver[0].amount, 150_000);
+
+  const konser = parseLocalTransactions("tiket konser 300rb", now);
+  assert.equal(konser[0].categoryId, "entertainment");
+  assert.equal(konser[0].amount, 300_000);
+
+  const gorengan = parseLocalTransactions("gorengan 10rb", now);
+  assert.equal(gorengan[0].categoryId, "food");
+});
